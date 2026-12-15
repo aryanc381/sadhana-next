@@ -1,5 +1,4 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { connectDB } from './db';
 import { getCustomerId } from './auth';
 
 // Same envelope as the old Express API: HTTP 200 with { status, payload }.
@@ -15,13 +14,12 @@ type Args<P> = {
   body: Record<string, any>;
 };
 
-// Authenticate, connect to MongoDB and parse the JSON body before running a handler.
+// Authenticate and parse the JSON body before running a handler.
 export function withAuth<P = Record<string, never>>(handler: (args: Args<P>) => Promise<NextResponse>) {
   return async (req: NextRequest, ctx: { params: Promise<P> }) => {
     const auth = getCustomerId(req);
     if ('error' in auth) return reply(401, { message: auth.error });
     try {
-      await connectDB();
       const params = await ctx.params;
       const parsed = await req.json().catch(() => ({}));
       const body = parsed && typeof parsed === 'object' ? parsed : {};

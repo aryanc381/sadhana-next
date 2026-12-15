@@ -70,9 +70,11 @@ function HomeContent() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-[6vw] py-[8vh]">
+    <main className="relative isolate flex min-h-screen items-center justify-center overflow-hidden px-[6vw] py-[8vh]">
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_50%_0%,oklch(0.92_0.05_280/0.55),transparent),radial-gradient(40%_40%_at_85%_85%,oklch(0.93_0.05_200/0.5),transparent)] dark:opacity-25" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 [background-image:linear-gradient(to_right,rgb(0_0_0/0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgb(0_0_0/0.05)_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)] dark:opacity-20" />
       <section className="flex w-full max-w-2xl flex-col items-center gap-8 text-center">
-        <h1 className="font-[family-name:var(--font-aldrich)] text-4xl lowercase tracking-wide sm:text-5xl">
+        <h1 className="font-[family-name:var(--font-aldrich)] text-5xl lowercase tracking-wide sm:text-7xl">
           sadhana
         </h1>
         <p className="max-w-md text-base text-muted-foreground sm:text-lg">

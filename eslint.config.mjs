@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "lib/generated/**",
   ]),
   // Server code was ported from the Express API as-is; loosely typed Mongo docs.
   {

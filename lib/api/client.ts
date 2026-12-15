@@ -1,14 +1,6 @@
-type ApiResponse<T> = {
-  status: number
-  payload: T
-}
-
 const API_BASE_URL = "/api/v1"
 
-export async function request<T>(
-  path: string,
-  options?: RequestInit,
-): Promise<T> {
+export async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     credentials: "include",
@@ -18,12 +10,7 @@ export async function request<T>(
     },
   })
 
-  const body = (await response.json()) as ApiResponse<T>
-
-  if (body.status < 200 || body.status >= 300) {
-    const payload = body.payload as T & { message?: string }
-    throw new Error(payload?.message ?? "Something went wrong")
-  }
-
-  return body.payload
+  const body = await response.json()
+  if (!response.ok) throw new Error(body?.message ?? "Something went wrong")
+  return body as T
 }

@@ -5,18 +5,7 @@ export const GET = withAuth(async ({ req, customerId }) => {
   try {
     const start_date = req.nextUrl.searchParams.get('start_date') ?? undefined;
     const end_date = req.nextUrl.searchParams.get('end_date') ?? undefined;
-    const goals = await getWeeklyGoals(customerId, start_date, end_date);
-    return reply(200, {
-      goals: goals.map(({ _id, week_number, name, description, start_date, end_date, status }) => ({
-        id: _id.toString(),
-        week_number,
-        name,
-        description,
-        start_date,
-        end_date,
-        status,
-      })),
-    });
+    return reply(200, { goals: await getWeeklyGoals(customerId, start_date, end_date) });
   } catch {
     return reply(500, { message: 'Failed to get weekly goals' });
   }

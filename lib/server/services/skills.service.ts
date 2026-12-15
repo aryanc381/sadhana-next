@@ -1,12 +1,12 @@
-import { Skill } from '../models/skills.model';
+import { db } from '../db';
 
-// Get skills owned by a customer.
-export const getSkills = (customerId: string) => Skill.find({ customer_id: customerId }).sort({ name: 1 });
+export const getSkills = (customerId: string) =>
+  db.skill.findMany({ where: { customer_id: customerId }, orderBy: { name: 'asc' } });
 
-// Create or return a skill owned by a customer.
+// Create a skill, or return the existing one with the same name.
 export const createSkill = (customerId: string, name: string, description: string) =>
-  Skill.findOneAndUpdate(
-    { customer_id: customerId, name },
-    { $setOnInsert: { customer_id: customerId, name, description } },
-    { new: true, upsert: true },
-  );
+  db.skill.upsert({
+    where: { customer_id_name: { customer_id: customerId, name } },
+    update: {},
+    create: { customer_id: customerId, name, description },
+  });

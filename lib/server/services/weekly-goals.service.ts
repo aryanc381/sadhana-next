@@ -1,7 +1,4 @@
-import { isValidObjectId } from 'mongoose';
-import { DailyTicket } from '../models/daily-tickets.model';
-import { Skill } from '../models/skills.model';
-import { WeeklyGoal } from '../models/weekly-goals.model';
+import { db } from '../db';
 
 // Create a weekly goal, assign its skills, and create one ticket per day.
 export const createWeeklyGoal = async (data: {
@@ -13,58 +10,53 @@ export const createWeeklyGoal = async (data: {
   skill_ids?: string[];
 }) => {
   const skill_ids = [...new Set(data.skill_ids ?? [])];
-  const skills = await Skill.find({ customer_id: data.customer_id, _id: { $in: skill_ids } }, '_id');
+  const skills = await db.skill.findMany({ where: { customer_id: data.customer_id, id: { in: skill_ids } } });
   if (skills.length !== skill_ids.length) throw new Error('Invalid skill_ids');
 
-  const week_number = (await WeeklyGoal.countDocuments({ customer_id: data.customer_id })) + 1;
-
-  const weekly_goal = await WeeklyGoal.create({
-    customer_id: data.customer_id,
-    name: data.name,
-    description: data.description,
-    start_date: data.start_date,
-    end_date: data.end_date,
-    week_number,
-    status: 'pending',
-    skills: skills.map((skill) => skill._id),
-  });
+  const week_number = (await db.weeklyGoal.count({ where: { customer_id: data.customer_id } })) + 1;
 
   const tickets = [];
   for (const date = new Date(data.start_date); date <= new Date(data.end_date); date.setUTCDate(date.getUTCDate() + 1)) {
-    tickets.push({ customer_id: data.customer_id, date: new Date(date), status: 'pending', week_id: weekly_goal._id, tasks: [] });
+    tickets.push({ customer_id: data.customer_id, date: new Date(date) });
   }
 
-  await DailyTicket.insertMany(tickets);
+  const weekly_goal = await db.weeklyGoal.create({
+    data: {
+      customer_id: data.customer_id,
+      name: data.name,
+      description: data.description,
+      start_date: new Date(data.start_date),
+      end_date: new Date(data.end_date),
+      week_number,
+      skills: { connect: skill_ids.map((id) => ({ id })) },
+      daily_tickets: { createMany: { data: tickets } },
+    },
+  });
   return { weekly_goal, daily_tickets_created: tickets.length };
 };
 
 export const getWeeklyGoals = (customerId: string, start_date?: string, end_date?: string) =>
-  WeeklyGoal.find(
-    {
+  db.weeklyGoal.findMany({
+    where: {
       customer_id: customerId,
       ...(start_date && { start_date: new Date(start_date) }),
       ...(end_date && { end_date: new Date(end_date) }),
     },
-    'name start_date end_date status',
-  ).sort({ week_number: 1 });
+    select: { id: true, week_number: true, name: true, description: true, start_date: true, end_date: true, status: true },
+    orderBy: { week_number: 'asc' },
+  });
 
 export const assignSkill = async (customerId: string, weeklyGoalId: string, skillId: string) => {
-  if (!isValidObjectId(weeklyGoalId) || !isValidObjectId(skillId)) {
-    return null;
-  }
-
-  const [weeklyGoal, skill] = await Promise.all([
-    WeeklyGoal.findOne({ _id: weeklyGoalId, customer_id: customerId }),
-    Skill.findOne({ _id: skillId, customer_id: customerId }),
+  const [goal, skill] = await Promise.all([
+    db.weeklyGoal.findFirst({ where: { id: weeklyGoalId, customer_id: customerId } }),
+    db.skill.findFirst({ where: { id: skillId, customer_id: customerId } }),
   ]);
-
-  if (!weeklyGoal || !skill) return null;
-
-  weeklyGoal.skills.push(skill._id);
-  return weeklyGoal.save();
+  if (!goal || !skill) return null;
+  return db.weeklyGoal.update({ where: { id: goal.id }, data: { skills: { connect: { id: skill.id } } } });
 };
 
-export const updateRoughIdea = (customerId: string, weeklyGoalId: string, rough_idea: string) =>
-  isValidObjectId(weeklyGoalId)
-    ? WeeklyGoal.findOneAndUpdate({ _id: weeklyGoalId, customer_id: customerId }, { rough_idea }, { new: true })
-    : null;
+export const updateRoughIdea = async (customerId: string, weeklyGoalId: string, rough_idea: string) => {
+  const goal = await db.weeklyGoal.findFirst({ where: { id: weeklyGoalId, customer_id: customerId } });
+  if (!goal) return null;
+  return db.weeklyGoal.update({ where: { id: goal.id }, data: { rough_idea } });
+};

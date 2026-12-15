@@ -1,24 +1,32 @@
-import { isValidObjectId } from 'mongoose';
-import { DailyTicket } from '../models/daily-tickets.model';
-import { Skill } from '../models/skills.model';
+import { db } from '../db';
 
-export const serializeDailyTicket = (ticket: any) => ({
-  id: ticket._id.toString(),
+const withTasks = { tasks: { orderBy: { created_at: 'asc' as const } } };
+
+type TicketWithTasks = NonNullable<Awaited<ReturnType<typeof getTicket>>>;
+
+// Load a ticket (with tasks) owned by the customer.
+export const getTicket = (customerId: string, ticketId: string) =>
+  db.dailyTicket.findFirst({ where: { id: ticketId, customer_id: customerId }, include: withTasks });
+
+export const serializeDailyTicket = (ticket: TicketWithTasks) => ({
+  id: ticket.id,
   date: ticket.date,
   status: ticket.status,
-  tasks: ticket.tasks.map((task: any) => ({
-    id: task._id.toString(),
+  tasks: ticket.tasks.map((task) => ({
+    id: task.id,
     task_name: task.task_name,
-    task_description: task.task_description ?? '',
-    skill_id: task.skill_id.toString(),
+    task_description: task.task_description,
+    skill_id: task.skill_id,
     status: task.status,
   })),
 });
 
-export const getDailyTickets = (customerId: string, weeklyGoalId: string) =>
-  isValidObjectId(weeklyGoalId)
-    ? DailyTicket.find({ customer_id: customerId, week_id: weeklyGoalId }).sort({ date: 1 })
-    : null;
+// Returns null if the weekly goal is not found.
+export const getDailyTickets = async (customerId: string, weeklyGoalId: string) => {
+  const goal = await db.weeklyGoal.findFirst({ where: { id: weeklyGoalId, customer_id: customerId } });
+  if (!goal) return null;
+  return db.dailyTicket.findMany({ where: { customer_id: customerId, week_id: goal.id }, orderBy: { date: 'asc' }, include: withTasks });
+};
 
 export const createTask = async (
   customerId: string,
@@ -27,81 +35,43 @@ export const createTask = async (
   task_name: string,
   task_description?: string,
 ) => {
-  if (!isValidObjectId(ticketId) || !isValidObjectId(skillId)) return null;
-
   const [ticket, skill] = await Promise.all([
-    DailyTicket.findOne({ _id: ticketId, customer_id: customerId }),
-    Skill.findOne({ _id: skillId, customer_id: customerId }),
+    getTicket(customerId, ticketId),
+    db.skill.findFirst({ where: { id: skillId, customer_id: customerId } }),
   ]);
   if (!ticket || !skill) return null;
-
-  ticket.tasks.push({ skill_id: skill._id, task_name, task_description });
-  return ticket.save();
+  await db.task.create({ data: { ticket_id: ticket.id, skill_id: skill.id, task_name, task_description: task_description ?? '' } });
+  return getTicket(customerId, ticketId);
 };
 
-export const updateTaskSkill = async (
+// Shared flow: find an owned ticket + task, apply an update, return the fresh ticket.
+const changeTask = async (
   customerId: string,
   ticketId: string,
   taskId: string,
-  skillId: string,
+  data: Parameters<typeof db.task.update>[0]['data'],
 ) => {
-  if (!isValidObjectId(ticketId) || !isValidObjectId(taskId) || !isValidObjectId(skillId)) {
-    return null;
-  }
+  const ticket = await getTicket(customerId, ticketId);
+  if (!ticket?.tasks.some((task) => task.id === taskId)) return null;
+  await db.task.update({ where: { id: taskId }, data });
+  return getTicket(customerId, ticketId);
+};
 
-  const [ticket, skill] = await Promise.all([
-    DailyTicket.findOne({ _id: ticketId, customer_id: customerId }),
-    Skill.findOne({ _id: skillId, customer_id: customerId }),
-  ]);
-  const task = ticket?.tasks.id(taskId);
-  if (!ticket || !skill || !task) return null;
+export const updateTask = (customerId: string, ticketId: string, taskId: string, task_name: string, task_description: string) =>
+  changeTask(customerId, ticketId, taskId, { task_name, task_description });
 
-  task.skill_id = skill._id;
-  return ticket.save();
+export const updateTaskStatus = (customerId: string, ticketId: string, taskId: string, status: string) =>
+  changeTask(customerId, ticketId, taskId, { status, completed_at: status === 'completed' ? new Date() : null });
+
+export const updateTaskSkill = async (customerId: string, ticketId: string, taskId: string, skillId: string) => {
+  const skill = await db.skill.findFirst({ where: { id: skillId, customer_id: customerId } });
+  if (!skill) return null;
+  return changeTask(customerId, ticketId, taskId, { skill_id: skill.id });
 };
 
 export const deleteTask = async (customerId: string, ticketId: string, taskId: string) => {
-  if (!isValidObjectId(ticketId) || !isValidObjectId(taskId)) return null;
-
-  const ticket = await DailyTicket.findOne({ _id: ticketId, customer_id: customerId });
-  if (!ticket || !ticket.tasks.id(taskId)) return null;
-
-  ticket.tasks.pull(taskId);
-  return ticket.save();
-};
-
-export const updateTaskStatus = async (
-  customerId: string,
-  ticketId: string,
-  taskId: string,
-  status: 'pending' | 'completed' | 'missed',
-) => {
-  if (!isValidObjectId(ticketId) || !isValidObjectId(taskId)) return null;
-
-  const ticket = await DailyTicket.findOne({ _id: ticketId, customer_id: customerId });
-  const task = ticket?.tasks.id(taskId);
-  if (!ticket || !task) return null;
-
-  task.status = status;
-  task.completed_at = status === 'completed' ? new Date() : null;
-  return ticket.save();
-};
-
-// Update a task's name and description.
-export const updateTask = async (
-  customerId: string,
-  ticketId: string,
-  taskId: string,
-  taskName: string,
-  taskDescription: string,
-) => {
-  if (!isValidObjectId(ticketId) || !isValidObjectId(taskId) || !taskName) return null;
-
-  const ticket = await DailyTicket.findOne({ _id: ticketId, customer_id: customerId });
-  const task = ticket?.tasks.id(taskId);
-  if (!ticket || !task) return null;
-
-  task.task_name = taskName;
-  task.task_description = taskDescription;
-  return ticket.save();
+  const ticket = await getTicket(customerId, ticketId);
+  if (!ticket?.tasks.some((task) => task.id === taskId)) return null;
+  await db.task.delete({ where: { id: taskId } });
+  return getTicket(customerId, ticketId);
 };

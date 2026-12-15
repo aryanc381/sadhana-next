@@ -57,7 +57,7 @@ export async function finishEvaluation(customerId: string, ticketId: string) {
   if (!ticket) return null;
   const evaluation = ticket.evaluation_id ? await DailyEvaluation.findOne({ _id: ticket.evaluation_id, customer_id: customerId }) : null;
   if (evaluation?.status) return 'finished';
-  ticket.tasks.forEach((task) => { if (task.status === 'pending') task.status = 'missed'; });
+  ticket.tasks.forEach((task: Task) => { if (task.status === 'pending') task.status = 'missed'; });
   const finalEvaluation = evaluation ?? await DailyEvaluation.create({ customer_id: customerId, metrics: { overall: {}, skill: [] }, eval_loop: [], status: false });
   finalEvaluation.metrics = evaluationData(ticket) as any;
   finalEvaluation.status = true;

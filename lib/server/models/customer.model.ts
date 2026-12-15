@@ -1,4 +1,4 @@
-import { model, models, Schema, type InferSchemaType, type Model } from 'mongoose';
+import { model, models, Schema } from 'mongoose';
 
 const customerSchema = new Schema({
   name: { type: String, required: true },
@@ -10,6 +10,4 @@ const customerSchema = new Schema({
   updated_at: { type: Date, default: Date.now },
 });
 
-export const Customer: Model<InferSchemaType<typeof customerSchema>> =
-  (models.Customer as Model<InferSchemaType<typeof customerSchema>> | undefined) ??
-  model('Customer', customerSchema, 'customers');
+export const Customer = models.Customer || model('Customer', customerSchema, 'customers');

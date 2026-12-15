@@ -1,3 +1,4 @@
+import { isValidObjectId } from 'mongoose';
 import { DailyEvaluation } from '../models/daily-evalutation.model';
 import { DailyTicket } from '../models/daily-tickets.model';
 
@@ -42,6 +43,7 @@ export const updateDailyReview = async (
   mistakes: string,
   improvements: string,
 ) => {
+  if (!isValidObjectId(ticketId)) return null;
   const ticket = await DailyTicket.findOne({ _id: ticketId, customer_id: customerId });
   if (!ticket) return null;
 

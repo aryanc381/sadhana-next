@@ -13,6 +13,7 @@ export const authCookieOptions = {
 export const createToken = (customerId: string) => {
   if (!env.JWT_SECRET) throw new Error('JWT_SECRET is required');
   return jwt.sign({ sub: customerId }, env.JWT_SECRET, {
+    algorithm: 'HS256',
     expiresIn: env.JWT_EXPIRES_IN as Exclude<jwt.SignOptions['expiresIn'], undefined>,
   });
 };
@@ -30,7 +31,7 @@ export const getCustomerId = (req: NextRequest): { customerId: string } | { erro
   const token = req.cookies.get(env.COOKIE_NAME)?.value ?? req.headers.get('authorization')?.replace('Bearer ', '');
   if (!token || !env.JWT_SECRET) return { error: 'Authentication required' };
   try {
-    const payload = jwt.verify(token, env.JWT_SECRET);
+    const payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] });
     if (typeof payload === 'string' || !payload.sub) throw new Error('Invalid token');
     return { customerId: String(payload.sub) };
   } catch {

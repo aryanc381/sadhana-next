@@ -1,4 +1,4 @@
-import { reply, withAuth } from '@/lib/server/http';
+import { isText, reply, withAuth } from '@/lib/server/http';
 import { deleteTask, serializeDailyTicket, updateTask } from '@/lib/server/services/daily-tickets.service';
 
 type P = { ticketId: string; taskId: string };
@@ -6,7 +6,7 @@ type P = { ticketId: string; taskId: string };
 // Update a task's name and description.
 export const PATCH = withAuth<P>(async ({ customerId, params, body }) => {
   const { task_name, task_description = '' } = body;
-  if (!task_name || typeof task_description !== 'string') {
+  if (!isText(task_name) || typeof task_description !== 'string') {
     return reply(400, { message: 'task_name and task_description are required' });
   }
   try {

@@ -1,4 +1,4 @@
-import { model, models, Schema, type InferSchemaType, type Model } from 'mongoose';
+import { model, models, Schema } from 'mongoose';
 
 const taskSchema = new Schema({
   task_name: { type: String, required: true },
@@ -26,6 +26,4 @@ const dailyTicketSchema = new Schema({
   tasks: { type: [taskSchema], default: [] },
 });
 
-export const DailyTicket: Model<InferSchemaType<typeof dailyTicketSchema>> =
-  (models.DailyTicket as Model<InferSchemaType<typeof dailyTicketSchema>> | undefined) ??
-  model('DailyTicket', dailyTicketSchema, 'daily_tickets');
+export const DailyTicket = models.DailyTicket || model('DailyTicket', dailyTicketSchema, 'daily_tickets');

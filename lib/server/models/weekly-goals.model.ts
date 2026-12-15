@@ -1,4 +1,4 @@
-import { model, models, Schema, type InferSchemaType, type Model } from 'mongoose';
+import { model, models, Schema } from 'mongoose';
 
 const standupSchema = new Schema(
   {
@@ -44,6 +44,4 @@ const weeklyGoalSchema = new Schema({
   metrics: { type: metricsSchema, default: null },
 });
 
-export const WeeklyGoal: Model<InferSchemaType<typeof weeklyGoalSchema>> =
-  (models.WeeklyGoal as Model<InferSchemaType<typeof weeklyGoalSchema>> | undefined) ??
-  model('WeeklyGoal', weeklyGoalSchema, 'weekly_goals');
+export const WeeklyGoal = models.WeeklyGoal || model('WeeklyGoal', weeklyGoalSchema, 'weekly_goals');

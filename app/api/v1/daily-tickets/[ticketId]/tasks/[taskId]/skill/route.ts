@@ -1,9 +1,9 @@
-import { reply, withAuth } from '@/lib/server/http';
+import { isText, reply, withAuth } from '@/lib/server/http';
 import { serializeDailyTicket, updateTaskSkill } from '@/lib/server/services/daily-tickets.service';
 
 export const PATCH = withAuth<{ ticketId: string; taskId: string }>(async ({ customerId, params, body }) => {
   const { skill_id } = body;
-  if (!skill_id) return reply(400, { message: 'skill_id is required' });
+  if (!isText(skill_id)) return reply(400, { message: 'skill_id is required' });
   try {
     const ticket = await updateTaskSkill(customerId, params.ticketId, params.taskId, skill_id);
     if (!ticket) return reply(404, { message: 'Ticket, task, or skill not found' });

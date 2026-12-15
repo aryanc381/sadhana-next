@@ -1,4 +1,4 @@
-import { model, models, Schema, type InferSchemaType, type Model } from 'mongoose';
+import { model, models, Schema } from 'mongoose';
 
 const skillMetricSchema = new Schema(
   {
@@ -40,6 +40,4 @@ const dailyEvaluationSchema = new Schema({
   status: { type: Boolean, default: false },
 });
 
-export const DailyEvaluation: Model<InferSchemaType<typeof dailyEvaluationSchema>> =
-  (models.DailyEvaluation as Model<InferSchemaType<typeof dailyEvaluationSchema>> | undefined) ??
-  model('DailyEvaluation', dailyEvaluationSchema, 'daily_evaluations');
+export const DailyEvaluation = models.DailyEvaluation || model('DailyEvaluation', dailyEvaluationSchema, 'daily_evaluations');

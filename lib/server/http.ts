@@ -5,6 +5,9 @@ import { getCustomerId } from './auth';
 // Same envelope as the old Express API: HTTP 200 with { status, payload }.
 export const reply = (status: number, payload: unknown) => NextResponse.json({ status, payload });
 
+// True for a non-empty string.
+export const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
+
 type Args<P> = {
   req: NextRequest;
   customerId: string;

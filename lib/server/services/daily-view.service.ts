@@ -1,24 +1,29 @@
-import { isValidObjectId } from 'mongoose';
-import { DailyEvaluation } from '../models/daily-evalutation.model';
-import { DailyTicket } from '../models/daily-tickets.model';
+import { db } from "../db"
+import { getTicket, taskOrder } from "./daily-tickets.service"
+
+type Loop = { mistakes?: string; improvements?: string }[]
 
 // Load today's ticket and the previous day's evaluation loop.
 export const getDailyView = async (customerId: string, date: string) => {
-  const today = new Date(date);
-  const tomorrow = new Date(today);
-  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-  const yesterday = new Date(today);
-  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const today = new Date(date)
+  const tomorrow = new Date(today)
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1)
+  const yesterday = new Date(today)
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1)
 
   const [todayTicket, previousTicket] = await Promise.all([
-    DailyTicket.findOne({ customer_id: customerId, date: { $gte: today, $lt: tomorrow } }).populate('evaluation_id'),
-    DailyTicket.findOne({ customer_id: customerId, date: { $gte: yesterday, $lt: today } }).populate('evaluation_id'),
-  ]);
+    db.dailyTicket.findFirst({
+      where: { customer_id: customerId, date: { gte: today, lt: tomorrow } },
+      include: { evaluation: true, tasks: taskOrder },
+    }),
+    db.dailyTicket.findFirst({
+      where: { customer_id: customerId, date: { gte: yesterday, lt: today } },
+      include: { evaluation: true },
+    }),
+  ])
 
-  const evaluation = previousTicket?.evaluation_id as { eval_loop?: Array<{ mistakes?: string; improvements?: string }> } | null;
-  const loop = evaluation?.eval_loop ?? [];
-  const todayEvaluation = todayTicket?.evaluation_id as { eval_loop?: Array<{ mistakes?: string; improvements?: string }> } | null;
-  const todayLoop = todayEvaluation?.eval_loop?.[0];
+  const loop = (previousTicket?.evaluation?.eval_loop ?? []) as Loop
+  const todayLoop = ((todayTicket?.evaluation?.eval_loop ?? []) as Loop)[0]
 
   return {
     date,
@@ -28,13 +33,10 @@ export const getDailyView = async (customerId: string, date: string) => {
     },
     today: {
       ticket: todayTicket,
-      review: {
-        mistakes: todayLoop?.mistakes ?? '',
-        improvements: todayLoop?.improvements ?? '',
-      },
+      review: { mistakes: todayLoop?.mistakes ?? "", improvements: todayLoop?.improvements ?? "" },
     },
-  };
-};
+  }
+}
 
 // Save today's mistakes and improvements on the ticket evaluation.
 export const updateDailyReview = async (
@@ -43,24 +45,21 @@ export const updateDailyReview = async (
   mistakes: string,
   improvements: string,
 ) => {
-  if (!isValidObjectId(ticketId)) return null;
-  const ticket = await DailyTicket.findOne({ _id: ticketId, customer_id: customerId });
-  if (!ticket) return null;
+  const ticket = await getTicket(customerId, ticketId)
+  if (!ticket) return null
 
-  let evaluation = ticket.evaluation_id
-    ? await DailyEvaluation.findOne({ _id: ticket.evaluation_id, customer_id: customerId })
-    : null;
-  if (!evaluation) {
-    evaluation = await DailyEvaluation.create({
-      customer_id: customerId,
-      metrics: { overall: {} },
-      eval_loop: [],
-    });
-    ticket.evaluation_id = evaluation._id;
+  const eval_loop = [{ mistakes, improvements }]
+  if (ticket.evaluation_id) {
+    await db.dailyEvaluation.update({ where: { id: ticket.evaluation_id }, data: { eval_loop } })
+  } else {
+    await db.dailyEvaluation.create({
+      data: {
+        customer_id: customerId,
+        metrics: { overall: {}, skill: [] },
+        eval_loop,
+        ticket: { connect: { id: ticket.id } },
+      },
+    })
   }
-
-  evaluation.set('eval_loop', [{ mistakes, improvements }]);
-  await evaluation.save();
-  await ticket.save();
-  return { mistakes, improvements };
-};
+  return { mistakes, improvements }
+}

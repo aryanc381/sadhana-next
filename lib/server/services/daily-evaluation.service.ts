@@ -1,109 +1,130 @@
-import { isValidObjectId } from 'mongoose';
-import { DailyEvaluation } from '../models/daily-evalutation.model';
-import { DailyTicket } from '../models/daily-tickets.model';
+import { db } from "../db"
+import { getTicket } from "./daily-tickets.service"
 
-type Task = { skill_id: unknown; status: 'pending' | 'completed' | 'missed' };
+type Task = { skill_id: string; status: string }
 
 function metrics(tasks: Task[]) {
-  const completed = tasks.filter((task) => task.status === 'completed').length;
-  const pending = tasks.filter((task) => task.status !== 'completed').length;
-  const score = tasks.length ? completed / tasks.length : 0;
-  return { total_tasks: tasks.length, completed_tasks: completed, pending_tasks: pending, score, verdict: score > 0.8 ? 'success' : 'fail' };
+  const completed = tasks.filter((task) => task.status === "completed").length
+  const score = tasks.length ? completed / tasks.length : 0
+  return {
+    total_tasks: tasks.length,
+    completed_tasks: completed,
+    pending_tasks: tasks.length - completed,
+    score,
+    verdict: score > 0.8 ? "success" : "fail",
+  }
 }
 
-function skillMetrics(tasks: Task[]) {
-  const groups = new Map<string, Task[]>();
-  tasks.forEach((task) => {
-    const key = String(task.skill_id);
-    groups.set(key, [...(groups.get(key) ?? []), task]);
-  });
-  return [...groups.entries()].map(([skillId, skillTasks]) => ({ skillId, ...metrics(skillTasks) }));
+// Overall metrics plus one entry per skill.
+function evaluationData(tasks: Task[]) {
+  const skillIds = [...new Set(tasks.map((task) => task.skill_id))]
+  return {
+    overall: metrics(tasks),
+    skill: skillIds.map((skillId) => ({
+      skillId,
+      ...metrics(tasks.filter((task) => task.skill_id === skillId)),
+    })),
+  }
 }
 
-function evaluationData(ticket: any) {
-  return { overall: metrics(ticket.tasks), skill: skillMetrics(ticket.tasks) };
-}
-
-// Get the evaluation linked to a daily ticket.
-// Get an evaluation for a customer-owned ticket.
 export async function getEvaluation(customerId: string, ticketId: string) {
-  if (!isValidObjectId(ticketId)) return null;
-  const ticket = await DailyTicket.findOne({ _id: ticketId, customer_id: customerId }).populate('evaluation_id');
-  return ticket?.evaluation_id ?? null;
+  const ticket = await db.dailyTicket.findFirst({
+    where: { id: ticketId, customer_id: customerId },
+    include: { evaluation: true },
+  })
+  return ticket?.evaluation ?? null
 }
 
-// Calculate and save the current task metrics.
-// Calculate and save metrics for a customer-owned ticket.
+// Calculate and save the current task metrics. Returns 'finished' if already closed.
 export async function startEvaluation(customerId: string, ticketId: string) {
-  if (!isValidObjectId(ticketId)) return null;
-  const ticket = await DailyTicket.findOne({ _id: ticketId, customer_id: customerId });
-  if (!ticket) return null;
-  const evaluation = ticket.evaluation_id ? await DailyEvaluation.findOne({ _id: ticket.evaluation_id, customer_id: customerId }) : await DailyEvaluation.create({ customer_id: customerId, metrics: evaluationData(ticket), eval_loop: [], status: false });
-  if (!evaluation) return null;
-  if (evaluation.status) return 'finished';
-  evaluation.metrics = evaluationData(ticket) as any;
-  evaluation.status = false;
-  if (!ticket.evaluation_id) ticket.evaluation_id = evaluation._id;
-  await evaluation.save();
-  await ticket.save();
-  return evaluation;
+  const ticket = await getTicket(customerId, ticketId)
+  if (!ticket) return null
+  const metricsData = evaluationData(ticket.tasks)
+
+  if (!ticket.evaluation_id) {
+    return db.dailyEvaluation.create({
+      data: {
+        customer_id: customerId,
+        metrics: metricsData,
+        status: false,
+        ticket: { connect: { id: ticket.id } },
+      },
+    })
+  }
+  const evaluation = await db.dailyEvaluation.findUnique({ where: { id: ticket.evaluation_id } })
+  if (!evaluation) return null
+  if (evaluation.status) return "finished"
+  return db.dailyEvaluation.update({
+    where: { id: evaluation.id },
+    data: { metrics: metricsData, status: false },
+  })
 }
 
-// Mark pending tasks missed and close the evaluation.
-// Finish metrics for a customer-owned ticket.
+// Mark pending tasks missed and close the evaluation. Returns 'finished' if already closed.
 export async function finishEvaluation(customerId: string, ticketId: string) {
-  if (!isValidObjectId(ticketId)) return null;
-  const ticket = await DailyTicket.findOne({ _id: ticketId, customer_id: customerId });
-  if (!ticket) return null;
-  const evaluation = ticket.evaluation_id ? await DailyEvaluation.findOne({ _id: ticket.evaluation_id, customer_id: customerId }) : null;
-  if (evaluation?.status) return 'finished';
-  ticket.tasks.forEach((task: Task) => { if (task.status === 'pending') task.status = 'missed'; });
-  const finalEvaluation = evaluation ?? await DailyEvaluation.create({ customer_id: customerId, metrics: { overall: {}, skill: [] }, eval_loop: [], status: false });
-  finalEvaluation.metrics = evaluationData(ticket) as any;
-  finalEvaluation.status = true;
-  ticket.evaluation_id = finalEvaluation._id;
-  await finalEvaluation.save();
-  await ticket.save();
-  return { ticket, evaluation: finalEvaluation };
+  const ticket = await getTicket(customerId, ticketId)
+  if (!ticket) return null
+  const existing = ticket.evaluation_id
+    ? await db.dailyEvaluation.findUnique({ where: { id: ticket.evaluation_id } })
+    : null
+  if (existing?.status) return "finished"
+
+  await db.task.updateMany({ where: { ticket_id: ticket.id, status: "pending" }, data: { status: "missed" } })
+  const tasks = ticket.tasks.map((task) => ({
+    ...task,
+    status: task.status === "pending" ? "missed" : task.status,
+  }))
+  const metricsData = evaluationData(tasks)
+
+  const evaluation = existing
+    ? await db.dailyEvaluation.update({
+        where: { id: existing.id },
+        data: { metrics: metricsData, status: true },
+      })
+    : await db.dailyEvaluation.create({
+        data: {
+          customer_id: customerId,
+          metrics: metricsData,
+          status: true,
+          ticket: { connect: { id: ticket.id } },
+        },
+      })
+  return { ticket: (await getTicket(customerId, ticketId))!, evaluation }
 }
 
-// Get the last three ticket evaluations for the progress charts.
-// Get recent evaluations for a customer-owned ticket.
+// Get the last three ticket evaluations of the same week for the progress charts.
 export async function getEvaluationHistory(customerId: string, ticketId: string) {
-  if (!isValidObjectId(ticketId)) return null;
-  const ticket = await DailyTicket.findOne({ _id: ticketId, customer_id: customerId });
-  if (!ticket) return null;
-  const tickets = await DailyTicket.find({ customer_id: customerId, week_id: ticket.week_id, date: { $lte: ticket.date } }).sort({ date: -1 }).limit(3).populate('evaluation_id');
-  return tickets.reverse().map((item: any) => ({ date: item.date, metrics: item.evaluation_id?.metrics ?? null }));
+  const ticket = await getTicket(customerId, ticketId)
+  if (!ticket) return null
+  const tickets = await db.dailyTicket.findMany({
+    where: { customer_id: customerId, week_id: ticket.week_id, date: { lte: ticket.date } },
+    orderBy: { date: "desc" },
+    take: 3,
+    include: { evaluation: true },
+  })
+  return tickets.reverse().map((item) => ({ date: item.date, metrics: item.evaluation?.metrics ?? null }))
 }
 
 // Get all completed evaluations with their ticket dates.
-// Get completed evaluations owned by a customer.
 export async function getCompletedEvaluations(customerId: string) {
-  const tickets = await DailyTicket.find({ customer_id: customerId, evaluation_id: { $ne: null } })
-    .sort({ date: -1 })
-    .populate('evaluation_id');
-
-  return tickets
-    .filter((ticket: any) => ticket.evaluation_id?.status === true)
-    .map((ticket: any) => ({
-      ticket_id: ticket._id,
-      date: ticket.date,
-      evaluation: ticket.evaluation_id,
-    }));
+  const tickets = await db.dailyTicket.findMany({
+    where: { customer_id: customerId, evaluation: { is: { status: true } } },
+    orderBy: { date: "desc" },
+    include: { evaluation: true },
+  })
+  return tickets.map((ticket) => ({ ticket_id: ticket.id, date: ticket.date, evaluation: ticket.evaluation }))
 }
 
 // Get daily overall metrics for a date range.
-// Get evaluation progress for a customer and date range.
 export async function getEvaluationProgress(customerId: string, from: string, to: string) {
-  const start = new Date(from);
-  const end = new Date(to);
-  end.setUTCDate(end.getUTCDate() + 1);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start >= end) return null;
-  const tickets = await DailyTicket.find({ customer_id: customerId, date: { $gte: start, $lt: end } })
-    .sort({ date: 1 })
-    .populate('evaluation_id');
-  return tickets.map((ticket: any) => {
-    return { date: ticket.date, ...metrics(ticket.tasks) };
-  });
+  const start = new Date(from)
+  const end = new Date(to)
+  end.setUTCDate(end.getUTCDate() + 1)
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start >= end) return null
+  const tickets = await db.dailyTicket.findMany({
+    where: { customer_id: customerId, date: { gte: start, lt: end } },
+    orderBy: { date: "asc" },
+    include: { tasks: true },
+  })
+  return tickets.map((ticket) => ({ date: ticket.date, ...metrics(ticket.tasks) }))
 }

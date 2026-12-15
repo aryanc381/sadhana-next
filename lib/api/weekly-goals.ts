@@ -4,27 +4,13 @@ import type {
   WeeklyGoal,
 } from "../types/sadhana"
 
-type BackendGoal = Omit<WeeklyGoal, "id"> & { _id: string }
-
-function normalizeGoal(goal: BackendGoal): WeeklyGoal {
-  return {
-    id: goal._id,
-    week_number: goal.week_number,
-    name: goal.name,
-    description: goal.description,
-    start_date: goal.start_date,
-    end_date: goal.end_date,
-    status: goal.status,
-  }
-}
-
 export async function getWeeklyGoals() {
   const { goals } = await request<{ goals: WeeklyGoal[] }>("/weekly-goals")
   return goals
 }
 
 export async function createWeeklyGoal(input: CreateWeeklyGoalInput) {
-  const { weekly_goal } = await request<{ weekly_goal: BackendGoal }>(
+  const { weekly_goal } = await request<{ weekly_goal: WeeklyGoal }>(
     "/weekly-goals",
     {
       method: "POST",
@@ -32,14 +18,14 @@ export async function createWeeklyGoal(input: CreateWeeklyGoalInput) {
     },
   )
 
-  return normalizeGoal(weekly_goal)
+  return weekly_goal
 }
 
 export async function assignSkillToGoal(
   weeklyGoalId: string,
   skillId: string,
 ) {
-  const { weekly_goal } = await request<{ weekly_goal: BackendGoal }>(
+  const { weekly_goal } = await request<{ weekly_goal: WeeklyGoal }>(
     `/weekly-goals/${weeklyGoalId}/skills`,
     {
       method: "PATCH",
@@ -47,5 +33,5 @@ export async function assignSkillToGoal(
     },
   )
 
-  return normalizeGoal(weekly_goal)
+  return weekly_goal
 }

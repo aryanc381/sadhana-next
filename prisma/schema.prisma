@@ -49,8 +49,6 @@ model WeeklyGoal {
   rough_idea  String?
   week_number Int
   status      String    @default("pending") // pending | ongoing | success | failure
-  standup     Json?
-  metrics     Json?
 
   customer      Customer      @relation(fields: [customer_id], references: [id], onDelete: Cascade)
   skills        Skill[]

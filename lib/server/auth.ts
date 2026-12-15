@@ -26,10 +26,9 @@ export const clearAuthCookie = (res: NextResponse) => {
   res.cookies.set(env.COOKIE_NAME, "", { ...authCookieOptions, maxAge: 0 })
 }
 
-// Resolve the customer id from the auth cookie or a Bearer token.
+// Resolve the customer id from the auth cookie.
 export const getCustomerId = (req: NextRequest): { customerId: string } | { error: string } => {
-  const token =
-    req.cookies.get(env.COOKIE_NAME)?.value ?? req.headers.get("authorization")?.replace("Bearer ", "")
+  const token = req.cookies.get(env.COOKIE_NAME)?.value
   if (!token || !env.JWT_SECRET) return { error: "Authentication required" }
   try {
     const payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ["HS256"] })

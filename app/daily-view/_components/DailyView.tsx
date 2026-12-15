@@ -38,7 +38,7 @@ export function DailyView() {
       <AppSidebar />
       <SidebarInset className="min-w-0 overflow-hidden">
         <DailyViewHeader />
-        <main className="h-[calc(100vh-4rem)] min-w-0 overflow-hidden p-4">
+        <main className="h-[calc(100vh-4rem)] min-w-0 overflow-hidden bg-canvas p-4">
           {loading ? <Skeleton className="h-full w-full" /> : !view ? <p className="text-sm text-muted-foreground">No daily view available.</p> : <DailyViewContent view={view} skills={skills} onTicketChange={updateTicket} />}
         </main>
       </SidebarInset>
@@ -48,7 +48,7 @@ export function DailyView() {
 
 function DailyViewHeader() {
   return (
-    <header className="flex h-16 shrink-0 items-center border-b px-6">
+    <header className="flex h-16 shrink-0 items-center border-b bg-background px-6">
       <div className="flex items-center gap-5">
         <SidebarTrigger />
         <Breadcrumb>
@@ -65,8 +65,8 @@ function DailyViewHeader() {
 
 function DailyViewContent({ view, skills, onTicketChange }: { view: DailyViewData; skills: Skill[]; onTicketChange: (ticket: DailyTicket) => void }) {
   return (
-    <div className="grid h-full min-w-0 gap-[calc(0.75rem+0.15vw)] lg:grid-cols-[1fr_2fr_1fr]">
-      <div className="flex min-h-0 flex-col gap-[calc(0.75rem+0.15vw)]">
+    <div className="grid h-full min-w-0 content-start items-start gap-[calc(0.75rem+0.15vw)] lg:grid-cols-[1fr_2fr_1fr]">
+      <div className="flex flex-col gap-[calc(0.75rem+0.15vw)]">
         <PreviousDayReview review={view.previous_day} />
         <TodayReview ticketId={view.today.ticket.id} review={view.today.review} />
       </div>
@@ -78,13 +78,14 @@ function DailyViewContent({ view, skills, onTicketChange }: { view: DailyViewDat
 
 function CalendarPanel() {
   return (
-    <div className="flex min-h-0 flex-col gap-[calc(0.75rem+0.15vw)]">
+    <div className="flex flex-col gap-[calc(0.75rem+0.15vw)]">
       <Card className="shrink-0">
         <CardHeader><CardTitle>Calendar</CardTitle></CardHeader>
         <CardContent className="text-sm text-muted-foreground">Calendar integration coming next.</CardContent>
       </Card>
-      <Card className="min-h-0 flex-1 overflow-hidden">
+      <Card className="min-h-56 overflow-hidden">
         <CardHeader><CardTitle>Calendar slots</CardTitle></CardHeader>
+        <CardContent className="text-sm text-muted-foreground">No slots yet.</CardContent>
       </Card>
     </div>
   )

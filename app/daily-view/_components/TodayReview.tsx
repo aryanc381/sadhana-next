@@ -1,5 +1,6 @@
 "use client"
 
+import { ReviewLabel } from "./ReviewLabel"
 import * as React from "react"
 import { updateDailyReview } from "@/lib/api/daily-view"
 import type { DailyReview } from "@/lib/types/sadhana"
@@ -43,9 +44,9 @@ export function TodayReview({ ticketId, review }: { ticketId: string; review: Da
     } finally { setSaving(false) }
   }
 
-  return <Card className="min-h-0 flex-1 overflow-hidden"><CardHeader><CardTitle>Today’s review</CardTitle></CardHeader><CardContent className="min-h-0 space-y-5 overflow-auto"><ReviewList title="Mistakes" items={list(mistakes)} onEdit={() => edit("mistakes")} onCopy={copy} /><ReviewList title="Improvements" items={list(improvements)} onEdit={() => edit("improvements")} onCopy={copy} /></CardContent><Dialog open={Boolean(editing)} onOpenChange={(open) => !open && setEditing(undefined)}><DialogContent><DialogHeader><DialogTitle>Edit {editing}</DialogTitle></DialogHeader><Textarea autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={`Add ${editing} as bullet points, one per line`} /><DialogFooter><Button onClick={save} disabled={saving} className="cursor-pointer">{saving ? "Saving..." : "Save review"}</Button></DialogFooter></DialogContent></Dialog></Card>
+  return <Card className="overflow-hidden"><CardHeader><CardTitle>Today’s review</CardTitle></CardHeader><CardContent className="min-h-0 space-y-5 overflow-auto"><ReviewList title="Mistakes" items={list(mistakes)} onEdit={() => edit("mistakes")} onCopy={copy} /><ReviewList title="Improvements" items={list(improvements)} onEdit={() => edit("improvements")} onCopy={copy} /></CardContent><Dialog open={Boolean(editing)} onOpenChange={(open) => !open && setEditing(undefined)}><DialogContent><DialogHeader><DialogTitle>Edit {editing}</DialogTitle></DialogHeader><Textarea autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={`Add ${editing} as bullet points, one per line`} /><DialogFooter><Button onClick={save} disabled={saving} className="cursor-pointer">{saving ? "Saving..." : "Save review"}</Button></DialogFooter></DialogContent></Dialog></Card>
 }
 
 function ReviewList({ title, items, onEdit, onCopy }: { title: string; items: string[]; onEdit: () => void; onCopy: (item: string) => void }) {
-  return <div onDoubleClick={onEdit}><h3 className="mb-2 font-medium">{title}</h3>{items.length ? <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">{items.map((item, index) => <li key={`${item}-${index}`} onClick={() => void onCopy(item)} className="cursor-copy">{item}</li>)}</ul> : <p className="text-sm text-muted-foreground">Nothing recorded.</p>}</div>
+  return <div onDoubleClick={onEdit}><ReviewLabel title={title} />{items.length ? <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">{items.map((item, index) => <li key={`${item}-${index}`} onClick={() => void onCopy(item)} className="cursor-copy">{item}</li>)}</ul> : <p className="text-sm text-muted-foreground">Nothing recorded.</p>}</div>
 }

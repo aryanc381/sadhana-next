@@ -1,11 +1,9 @@
 import { isText, reply, withAuth } from "@/lib/server/http"
 import { createWeeklyGoal, getWeeklyGoals } from "@/lib/server/services/weekly-goals.service"
 
-export const GET = withAuth(async ({ req, customerId }) => {
+export const GET = withAuth(async ({ customerId }) => {
   try {
-    const start_date = req.nextUrl.searchParams.get("start_date") ?? undefined
-    const end_date = req.nextUrl.searchParams.get("end_date") ?? undefined
-    return reply(200, { goals: await getWeeklyGoals(customerId, start_date, end_date) })
+    return reply(200, { goals: await getWeeklyGoals(customerId) })
   } catch {
     return reply(500, { message: "Failed to get weekly goals" })
   }

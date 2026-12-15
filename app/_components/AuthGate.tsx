@@ -4,7 +4,7 @@ import * as React from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { getMe } from "@/lib/api/auth"
 
-const publicPaths = new Set(["/", "/login", "/signup"])
+const publicPaths = new Set(["/"])
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -18,7 +18,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     let active = true
     getMe()
       .then(() => { if (active) setAuthorized(true) })
-      .catch(() => { if (active) router.replace("/login") })
+      .catch(() => { if (active) router.replace("/?auth=login") })
     return () => { active = false }
   }, [isPublic, router])
 

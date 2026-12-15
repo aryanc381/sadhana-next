@@ -39,13 +39,9 @@ export const createWeeklyGoal = async (data: {
   return { weekly_goal, daily_tickets_created: tickets.length }
 }
 
-export const getWeeklyGoals = (customerId: string, start_date?: string, end_date?: string) =>
+export const getWeeklyGoals = (customerId: string) =>
   db.weeklyGoal.findMany({
-    where: {
-      customer_id: customerId,
-      ...(start_date && { start_date: new Date(start_date) }),
-      ...(end_date && { end_date: new Date(end_date) }),
-    },
+    where: { customer_id: customerId },
     select: {
       id: true,
       week_number: true,

@@ -78,7 +78,7 @@ export function Dashboard() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset className="min-w-0 overflow-x-hidden">
-        <header className="flex h-16 items-center border-b px-6">
+        <header className="flex h-16 items-center border-b bg-background px-6">
           <div className="flex items-center gap-5">
             <SidebarTrigger />
             <Breadcrumb>
@@ -92,7 +92,11 @@ export function Dashboard() {
             </Breadcrumb>
           </div>
         </header>
-        <main className="min-w-0 flex-1 p-6">
+        <main className="min-w-0 flex-1 bg-canvas p-6">
+          <div className="mb-6">
+            <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
+            <p className="text-sm text-muted-foreground">Your growth at a glance.</p>
+          </div>
           <div className="mb-6 flex items-end justify-between gap-4">
             <div className="flex items-end gap-4">
               <DatePickerWithRange

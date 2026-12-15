@@ -28,7 +28,7 @@ export function WeeklyGoalCards({ goals }: WeeklyGoalCardsProps) {
 
   return (
     <section className="mt-8 w-full min-w-0 max-w-full">
-      <h2 className="mb-4 text-lg font-medium">Weekly goals</h2>
+      <h2 className="mb-4 text-lg font-semibold tracking-tight">Weekly goals</h2>
       <div className="flex w-full min-w-0 max-w-full flex-nowrap gap-4 overflow-x-auto overflow-y-hidden px-px pt-px pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {goals.map((goal, index) => (
           <Link
@@ -36,7 +36,7 @@ export function WeeklyGoalCards({ goals }: WeeklyGoalCardsProps) {
             href={`/dashboard/goals/${goal.id}`}
             className="block w-80 max-w-[calc(100vw-3rem)] shrink-0"
           >
-            <Card className="min-h-40 w-full cursor-pointer gap-0 py-0 transition-colors hover:bg-muted/50">
+            <Card className="w-full cursor-pointer gap-0 py-0 pb-1 transition-all hover:-translate-y-0.5 hover:shadow-md">
               <CardHeader className="p-3 pb-1">
                 <CardDescription>
                   Week {goal.week_number ?? index + 1}

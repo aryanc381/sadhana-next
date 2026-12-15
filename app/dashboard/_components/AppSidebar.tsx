@@ -1,11 +1,8 @@
 "use client"
 
 import * as React from "react"
+import { TerminalSquareIcon } from "lucide-react"
 import { getMe } from "@/lib/api/auth"
-
-import { NavMain } from "./NavMain"
-import { NavUser } from "./NavUser"
-import { TeamSwitcher } from "./TeamSwitcher"
 import {
   Sidebar,
   SidebarContent,
@@ -13,178 +10,38 @@ import {
   SidebarHeader,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import { GalleryVerticalEndIcon, AudioLinesIcon, TerminalIcon, TerminalSquareIcon } from "lucide-react"
+import { NavMain } from "./NavMain"
+import { NavUser } from "./NavUser"
+import { SidebarBrand } from "./SidebarBrand"
 
-// This is sample data.
-const data = {
-  teams: [
-    {
-      name: "sadhana",
-      logo: (
-        <GalleryVerticalEndIcon
-        />
-      ),
-      plan: "ac's internal tool",
-    },
-    {
-      name: "Acme Corp.",
-      logo: (
-        <AudioLinesIcon
-        />
-      ),
-      plan: "Startup",
-    },
-    {
-      name: "Evil Corp.",
-      logo: (
-        <TerminalIcon
-        />
-      ),
-      plan: "Free",
-    },
-  ],
-  navMain: [
-    {
-      title: "Growth Improvement",
-      url: "",
-      icon: (
-        <TerminalSquareIcon
-        />
-      ),
-      isActive: true,
-      items: [
-        {
-          title: "Weekly Goals",
-          url: "/dashboard",
-        },
-        {
-          title: "Daily View",
-          url: "/daily-view",
-        },
-        {
-          title: "Evaluation",
-          url: "/evaluation",
-        },
-      ],
-    },
-  //   {
-  //     title: "Models",
-  //     url: "#",
-  //     icon: (
-  //       <BotIcon
-  //       />
-  //     ),
-  //     items: [
-  //       {
-  //         title: "Genesis",
-  //         url: "#",
-  //       },
-  //       {
-  //         title: "Explorer",
-  //         url: "#",
-  //       },
-  //       {
-  //         title: "Quantum",
-  //         url: "#",
-  //       },
-  //     ],
-  //   },
-  //   {
-  //     title: "Documentation",
-  //     url: "#",
-  //     icon: (
-  //       <BookOpenIcon
-  //       />
-  //     ),
-  //     items: [
-  //       {
-  //         title: "Introduction",
-  //         url: "#",
-  //       },
-  //       {
-  //         title: "Get Started",
-  //         url: "#",
-  //       },
-  //       {
-  //         title: "Tutorials",
-  //         url: "#",
-  //       },
-  //       {
-  //         title: "Changelog",
-  //         url: "#",
-  //       },
-  //     ],
-  //   },
-  //   {
-  //     title: "Settings",
-  //     url: "#",
-  //     icon: (
-  //       <Settings2Icon
-  //       />
-  //     ),
-  //     items: [
-  //       {
-  //         title: "General",
-  //         url: "#",
-  //       },
-  //       {
-  //         title: "Team",
-  //         url: "#",
-  //       },
-  //       {
-  //         title: "Billing",
-  //         url: "#",
-  //       },
-  //       {
-  //         title: "Limits",
-  //         url: "#",
-  //       },
-  //     ],
-  //   },
-  // ],
-  // projects: [
-  //   {
-  //     name: "Design Engineering",
-  //     url: "#",
-  //     icon: (
-  //       <FrameIcon
-  //       />
-  //     ),
-  //   },
-  //   {
-  //     name: "Sales & Marketing",
-  //     url: "#",
-  //     icon: (
-  //       <PieChartIcon
-  //       />
-  //     ),
-  //   },
-  //   {
-  //     name: "Travel",
-  //     url: "#",
-  //     icon: (
-  //       <MapIcon
-  //       />
-  //     ),
-  //   },
-  ],
-}
+const navMain = [
+  {
+    title: "Growth Improvement",
+    icon: <TerminalSquareIcon />,
+    items: [
+      { title: "Weekly Goals", url: "/dashboard" },
+      { title: "Daily View", url: "/daily-view" },
+      { title: "Evaluation", url: "/evaluation" },
+    ],
+  },
+]
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const [user, setUser] = React.useState({ name: "", email: "", avatar: "" })
+export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
+  const [user, setUser] = React.useState({ name: "", email: "" })
 
   React.useEffect(() => {
-    getMe().then(({ customer }) => setUser({ ...customer, avatar: "" })).catch(() => undefined)
+    getMe()
+      .then(({ customer }) => setUser(customer))
+      .catch(() => undefined)
   }, [])
 
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <TeamSwitcher teams={data.teams} />
+        <SidebarBrand />
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain} />
-        {/* <NavProjects projects={data.projects} /> */}
+        <NavMain items={navMain} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={user} />

@@ -9,9 +9,9 @@ import { RainbowButton } from "@/components/ui/rainbow-button"
 import { toast } from "@/components/ui/toast"
 import { getMe, login, signup } from "@/lib/api/auth"
 
-// Phones land on the focused "today" view; larger screens get the dashboard.
+// Phones land on the focused "today" view; larger screens get the daily view.
 function landingPath() {
-  return window.matchMedia("(max-width: 767px)").matches ? "/today" : "/dashboard"
+  return window.matchMedia("(max-width: 767px)").matches ? "/today" : "/daily-view"
 }
 
 function HomeContent() {

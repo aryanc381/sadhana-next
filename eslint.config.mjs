@@ -12,7 +12,13 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "lib/generated/**",
   ]),
+  // Server code was ported from the Express API as-is; loosely typed Mongo docs.
+  {
+    files: ["lib/server/**/*.ts", "app/api/**/*.ts"],
+    rules: { "@typescript-eslint/no-explicit-any": "off" },
+  },
 ]);
 
 export default eslintConfig;

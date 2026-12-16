@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Customer {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  phone_number  String
+  password      String
+  last_login_at DateTime?
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  skills        Skill[]
+  weekly_goals  WeeklyGoal[]
+  daily_tickets DailyTicket[]
+  evaluations   DailyEvaluation[]
+
+  @@map("customers")
+}
+
+model Skill {
+  id          String @id @default(cuid())
+  customer_id String
+  name        String
+  description String
+
+  customer     Customer     @relation(fields: [customer_id], references: [id], onDelete: Cascade)
+  weekly_goals WeeklyGoal[]
+  tasks        Task[]
+
+  @@unique([customer_id, name])
+  @@map("skills")
+}
+
+model WeeklyGoal {
+  id          String    @id @default(cuid())
+  customer_id String
+  name        String
+  description String?
+  start_date  DateTime
+  end_date    DateTime
+  rough_idea  String?
+  week_number Int
+  status      String    @default("pending") // pending | ongoing | success | failure
+
+  customer      Customer      @relation(fields: [customer_id], references: [id], onDelete: Cascade)
+  skills        Skill[]
+  daily_tickets DailyTicket[]
+
+  @@index([customer_id])
+  @@map("weekly_goals")
+}
+
+model DailyTicket {
+  id            String   @id @default(cuid())
+  customer_id   String
+  week_id       String
+  date          DateTime
+  status        String   @default("pending") // pending | ongoing | elapsed
+  evaluation_id String?  @unique
+
+  customer   Customer         @relation(fields: [customer_id], references: [id], onDelete: Cascade)
+  week       WeeklyGoal       @relation(fields: [week_id], references: [id], onDelete: Cascade)
+  evaluation DailyEvaluation? @relation(fields: [evaluation_id], references: [id])
+  tasks      Task[]
+
+  @@index([customer_id, date])
+  @@index([week_id])
+  @@map("daily_tickets")
+}
+
+model Task {
+  id               String    @id @default(cuid())
+  ticket_id        String
+  skill_id         String
+  task_name        String
+  task_description String    @default("")
+  status           String    @default("pending") // pending | completed | missed
+  created_at       DateTime  @default(now())
+  completed_at     DateTime?
+
+  ticket DailyTicket @relation(fields: [ticket_id], references: [id], onDelete: Cascade)
+  skill  Skill       @relation(fields: [skill_id], references: [id])
+
+  @@index([ticket_id])
+  @@map("tasks")
+}
+
+model DailyEvaluation {
+  id          String  @id @default(cuid())
+  customer_id String
+  metrics     Json // { overall, skill[] }
+  eval_loop   Json    @default("[]") // [{ mistakes, improvements }]
+  status      Boolean @default(false)
+
+  customer Customer     @relation(fields: [customer_id], references: [id], onDelete: Cascade)
+  ticket   DailyTicket?
+
+  @@map("daily_evaluations")
+}

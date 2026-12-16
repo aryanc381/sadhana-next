@@ -1,29 +1,19 @@
-"use client"
-
-import * as React from "react"
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 
-export function TeamSwitcher({
-  teams,
-}: {
-  teams: { name: string; logo: React.ReactNode; plan: string }[]
-}) {
-  const team = teams[0]
-  if (!team) return null
-
+export function SidebarBrand() {
   return (
     <SidebarMenu>
       <SidebarMenuItem>
         <SidebarMenuButton size="lg">
           <div className="grid flex-1 text-left text-sm leading-tight">
             <span className="truncate font-[family-name:var(--font-aldrich)] text-lg font-normal lowercase tracking-wide">
-              {team.name}
+              sadhana
             </span>
-            <span className="truncate text-xs">{team.plan}</span>
+            <span className="truncate text-xs">ac&apos;s internal tool</span>
           </div>
         </SidebarMenuButton>
       </SidebarMenuItem>

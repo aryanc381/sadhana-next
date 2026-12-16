@@ -1,16 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  async rewrites() {
-    const backendUrl = process.env.SADHANA_API_URL!
-
-    return [
-      {
-        source: "/api/v1/:path*",
-        destination: `${backendUrl}/api/v1/:path*`,
-      },
-    ]
-  },
+  allowedDevOrigins: ["whereas-tend-stadium-infants.trycloudflare.com"],
 };
 
 export default nextConfig;

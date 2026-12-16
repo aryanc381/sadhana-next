@@ -9,6 +9,11 @@ import { RainbowButton } from "@/components/ui/rainbow-button"
 import { toast } from "@/components/ui/toast"
 import { getMe, login, signup } from "@/lib/api/auth"
 
+// Phones land on the focused "today" view; larger screens get the daily view.
+function landingPath() {
+  return window.matchMedia("(max-width: 767px)").matches ? "/today" : "/daily-view"
+}
+
 function HomeContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -26,7 +31,7 @@ function HomeContent() {
   })
 
   React.useEffect(() => {
-    getMe().then(() => router.replace("/daily-view")).catch(() => undefined)
+    getMe().then(() => router.replace(landingPath())).catch(() => undefined)
   }, [router])
 
   function openDialog(nextDialog: "login" | "signup") {
@@ -39,7 +44,7 @@ function HomeContent() {
     try {
       await login(loginForm.email, loginForm.password)
       toast.add({ title: "Logged in successfully", type: "success" })
-      router.replace("/daily-view")
+      router.replace(landingPath())
     } catch (reason) {
       toast.add({
         title: "Could not log in",
@@ -57,7 +62,7 @@ function HomeContent() {
     try {
       await signup(signupForm)
       toast.add({ title: "Account created successfully", type: "success" })
-      router.replace("/daily-view")
+      router.replace(landingPath())
     } catch (reason) {
       toast.add({
         title: "Could not create account",

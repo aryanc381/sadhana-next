@@ -1,0 +1,31 @@
+import { NextResponse, type NextRequest } from "next/server"
+import { getCustomerId } from "./auth"
+
+// JSON response with a real HTTP status.
+export const reply = (status: number, payload: unknown) => NextResponse.json(payload, { status })
+
+// True for a non-empty string.
+export const isText = (value: unknown): value is string => typeof value === "string" && value.trim() !== ""
+
+type Args<P> = {
+  req: NextRequest
+  customerId: string
+  params: P
+  body: Record<string, any>
+}
+
+// Authenticate and parse the JSON body before running a handler.
+export function withAuth<P = Record<string, never>>(handler: (args: Args<P>) => Promise<NextResponse>) {
+  return async (req: NextRequest, ctx: { params: Promise<P> }) => {
+    const auth = getCustomerId(req)
+    if ("error" in auth) return reply(401, { message: auth.error })
+    try {
+      const params = await ctx.params
+      const parsed = await req.json().catch(() => ({}))
+      const body = parsed && typeof parsed === "object" ? parsed : {}
+      return await handler({ req, customerId: auth.customerId, params, body })
+    } catch {
+      return reply(500, { message: "Internal server error" })
+    }
+  }
+}
